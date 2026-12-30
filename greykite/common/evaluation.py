@@ -405,6 +405,16 @@ def calc_pred_err(y_true, y_pred):
     return error
 
 
+def _promote_integer_values(values):
+    """Avoid integer overflow before computing percentage errors."""
+    if not np.issubdtype(values.dtype, np.integer):
+        return values
+    # Beyond the exact range of float64, keep adjacent integers distinct.
+    if values.dtype.itemsize == 8 and (int(values.max()) > 2 ** 53 or int(values.min()) < -(2 ** 53)):
+        return values.astype(object)
+    return values.astype(float)
+
+
 @add_finite_filter_to_scorer
 def mean_absolute_percent_error(y_true, y_pred):
     """Calculates mean absolute percentage error.
@@ -413,6 +423,8 @@ def mean_absolute_percent_error(y_true, y_pred):
     :param y_pred: predicted values given in a list (or numpy array)
     :return: mean absolute percent error
     """
+    y_true = _promote_integer_values(y_true)
+    y_pred = _promote_integer_values(y_pred)
     smallest_denominator = np.min(np.abs(y_true))
     if smallest_denominator == 0:
         warnings.warn("y_true contains 0. MAPE is undefined.")
@@ -430,6 +442,8 @@ def median_absolute_percent_error(y_true, y_pred):
     :param y_pred: predicted values given in a list (or numpy array)
     :return: median absolute percent error
     """
+    y_true = _promote_integer_values(y_true)
+    y_pred = _promote_integer_values(y_pred)
     smallest_denominator = np.min(np.abs(y_true))
     if smallest_denominator == 0:
         warnings.warn("y_true contains 0. MedAPE is undefined.")
@@ -451,6 +465,8 @@ def symmetric_mean_absolute_percent_error(y_true, y_pred):
     :param y_pred: predicted values given in a list (or numpy array)
     :return: symmetric mean absolute percent error
     """
+    y_true = _promote_integer_values(y_true)
+    y_pred = _promote_integer_values(y_pred)
     smallest_denominator = np.min(np.abs(y_true) + np.abs(y_pred))
     if smallest_denominator == 0:
         warnings.warn("denominator contains 0. sMAPE is undefined.")
