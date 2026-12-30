@@ -369,6 +369,28 @@ def test_calc_pred_err2():
     assert result[enum.get_metric_name()] == pytest.approx(2.0 / 3.0 * 100)
 
 
+@pytest.mark.parametrize("dtype, actual, predicted", [
+    (np.uint8, [10, 20], [11, 22]),
+    (np.uint8, [150, 200], [106, 180]),
+    (np.int8, [-128, 100], [100, -100])])
+@pytest.mark.parametrize("metric", [
+    mean_absolute_percent_error,
+    median_absolute_percent_error,
+    symmetric_mean_absolute_percent_error])
+def test_integer_percentage_errors(metric, dtype, actual, predicted):
+    """Integer subtraction, absolute values and sums should not wrap around."""
+    y_true = np.array(actual, dtype=dtype)
+    y_pred = np.array(predicted, dtype=dtype)
+    expected = metric(y_true.astype(float), y_pred.astype(float))
+    assert metric(y_true, y_pred) == pytest.approx(expected)
+
+
+def test_percentage_error_large_integers():
+    """Casting adjacent large integers to float before subtraction loses their difference."""
+    actual = np.array([2 ** 60], dtype=np.int64)
+    assert mean_absolute_percent_error(actual, actual + 1) == 100 / 2 ** 60
+
+
 def test_mean_absolute_percent_error():
     """Checks mean_absolute_percent_error function"""
     y_true = [1.0, 2.0, 4.0]
